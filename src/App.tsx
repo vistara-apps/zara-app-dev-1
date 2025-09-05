@@ -1,58 +1,68 @@
-import React, { useState } from 'react';
-import { Header } from './components/Header';
-import { Dashboard } from './components/Dashboard';
-import { Auth } from './components/Auth';
-import { ExperienceForm } from './components/ExperienceForm';
-import { Modal } from './components/Modal';
-import { useAuthStore } from './stores/authStore';
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { PrivyProvider } from '@privy-io/react-auth';
+import { AppShell } from './components/AppShell';
+import { HomePage } from './pages/HomePage';
+import { RightsPage } from './pages/RightsPage';
+import { RecordingPage } from './pages/RecordingPage';
+import { EducationPage } from './pages/EducationPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { OnboardingPage } from './pages/OnboardingPage';
+import { useAppStore } from './stores/appStore';
 
-function App() {
-  const { user } = useAuthStore();
-  const [showExperienceForm, setShowExperienceForm] = useState(false);
-  const [editingExperience, setEditingExperience] = useState<any>(null);
+// Create a client
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 60 * 5, // 5 minutes
+      cacheTime: 1000 * 60 * 10, // 10 minutes
+    },
+  },
+});
 
-  const handleAddExperience = () => {
-    setEditingExperience(null);
-    setShowExperienceForm(true);
-  };
+function AppContent() {
+  const { isOnboarded } = useAppStore();
 
-  const handleEditExperience = (experience: any) => {
-    setEditingExperience(experience);
-    setShowExperienceForm(true);
-  };
-
-  const handleCloseForm = () => {
-    setShowExperienceForm(false);
-    setEditingExperience(null);
-  };
-
-  if (!user) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
-        <Auth />
-      </div>
-    );
+  if (!isOnboarded) {
+    return <OnboardingPage />;
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Header onAddExperience={handleAddExperience} />
-      
-      <main className="container mx-auto px-4 py-8">
-        <Dashboard onEditExperience={handleEditExperience} />
-      </main>
+    <AppShell>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/rights" element={<RightsPage />} />
+        <Route path="/recording" element={<RecordingPage />} />
+        <Route path="/education" element={<EducationPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+      </Routes>
+    </AppShell>
+  );
+}
 
-      <Modal 
-        isOpen={showExperienceForm} 
-        onClose={handleCloseForm}
-        title={editingExperience ? "Edit Experience" : "Add New Experience"}
-      >
-        <ExperienceForm 
-          experience={editingExperience}
-          onClose={handleCloseForm}
-        />
-      </Modal>
-    </div>
+function App() {
+  return (
+    <PrivyProvider
+      appId={import.meta.env.VITE_PRIVY_APP_ID || 'demo-app-id'}
+      config={{
+        appearance: {
+          theme: 'dark',
+          accentColor: '#10B981',
+        },
+        embeddedWallets: {
+          createOnLogin: 'users-without-wallets',
+        },
+      }}
+    >
+      <QueryClientProvider client={queryClient}>
+        <Router>
+          <div className="min-h-screen bg-bg text-textPrimary">
+            <AppContent />
+          </div>
+        </Router>
+      </QueryClientProvider>
+    </PrivyProvider>
   );
 }
 
